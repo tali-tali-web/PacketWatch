@@ -1,10 +1,9 @@
 # PacketWatch
 
-A custom web dashboard for comparing normal and malicious network traffic in UNSW-NB15.
-The interface is plain HTML, CSS, and JavaScript; Python serves the dashboard and its analysis API.
-The integrated overview leads with a class comparison, packet-count distribution, protocol mix, and a
-filterable flow log that stays visible while inspecting detailed charts. Drag the charts to rotate and
-use the wheel to zoom.
+PacketWatch is a custom web dashboard for comparing normal and malicious-labeled network traffic in
+UNSW-NB15. A custom HTML, CSS, and JavaScript interface is served by a FastAPI backend. The Dashboard
+opens on the filterable flow log with a compact dataset summary. The Research tab groups class balance,
+packet-count charts, statistical results, and supporting traffic characteristics.
 
 ## Run
 
@@ -17,15 +16,24 @@ Open `http://localhost:8501`. In a remote VS Code workspace, forward port `8501`
 
 ## Data
 
-Place the UNSW-NB15 training/testing CSV files next to `app.py` or in `data/`. The app merges
-matching files and removes duplicate records (ignoring the `id` column). Without a valid dataset,
-it displays synthetic demo data. Dataset CSVs are git-ignored due to their size.
+Place UNSW-NB15 CSV files next to `app.py` or in `data/`. The app normalizes column names, validates
+required fields and numeric values, and only combines eligible files whose column sets match. Duplicate
+rows are removed (ignoring the dataset ID). The dashboard reports the loaded record count rather than
+assuming a fixed dataset size. This checkout currently contains the testing set only, so its live
+analysis covers 55,945 records; add the matching training CSV to analyze both sets together. Without
+valid data, the app displays clearly labeled synthetic demo data.
 
 ## Analysis
 
-The dashboard compares `spkts + dpkts` for labels 0 (normal) and 1 (malicious), and reports Welch's
-two-tailed independent-samples t-test, Cohen's d, and a confidence interval. Display controls do not
-change the records used by the hypothesis test.
+The primary analysis variable is `spkts + dpkts` for labels 0 (normal) and 1 (malicious-labeled).
+The dashboard reports each class's count, mean, median, standard deviation, minimum, and maximum.
+It performs one Welch two-tailed independent-samples t-test, reports Cohen's d and a confidence
+interval, and defaults to α = 0.05. Charts compare the class proportions, mean and median packet
+counts, packet distributions and percentile ranges, and common protocols. The dashboard also compares
+median duration and bytes sent and received.
+
+Pandas and NumPy support data processing, and SciPy provides statistical calculations. FastAPI serves
+the analysis API and static dashboard assets; Uvicorn runs the server.
 
 ## Limitations
 

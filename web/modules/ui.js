@@ -4,6 +4,14 @@ const PacketWatch = window.PacketWatch;
 
 PacketWatch.updateSceneLabels = function updateSceneLabels() {
   document.body.dataset.view = PacketWatch.state.view;
+  const activeTab = document.body.dataset.dashboardTab || "dashboard";
+  document.querySelectorAll(".dashboard-tab").forEach((tab) => {
+    const selected = tab.dataset.dashboardTab === activeTab;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  const tabPanel = PacketWatch.$("#overview-board");
+  if (tabPanel) tabPanel.setAttribute("aria-labelledby", activeTab === "dashboard" ? "dashboard-tab" : "research-tab");
   const details = {
     overview: ["NORMAL TRAFFIC", "MALICIOUS-LABELED"],
     packets: ["NORMAL FLOWS", "MALICIOUS FLOWS"],
@@ -11,14 +19,21 @@ PacketWatch.updateSceneLabels = function updateSceneLabels() {
   }[PacketWatch.state.view];
   const sceneLabelA = PacketWatch.$("#scene-label-a"); if (sceneLabelA) sceneLabelA.textContent = details[0];
   const sceneLabelB = PacketWatch.$("#scene-label-b"); if (sceneLabelB) sceneLabelB.textContent = details[1];
-  const sceneTitle = PacketWatch.$("#scene-title"); if (sceneTitle) sceneTitle.textContent = PacketWatch.sceneInfo[PacketWatch.state.view][1];
-  const sceneKicker = PacketWatch.$("#scene-kicker"); if (sceneKicker) sceneKicker.textContent = PacketWatch.sceneInfo[PacketWatch.state.view][0];
+  const sceneTitle = PacketWatch.$("#scene-title");
+  if (sceneTitle) sceneTitle.textContent = PacketWatch.state.view === "overview"
+    ? activeTab === "dashboard" ? "Traffic log" : "Packet-count analysis"
+    : PacketWatch.sceneInfo[PacketWatch.state.view][1];
+  const sceneKicker = PacketWatch.$("#scene-kicker"); if (sceneKicker) sceneKicker.textContent = PacketWatch.state.view === "overview" && activeTab === "dashboard"
+    ? "UNSW-NB15 / FILTERABLE FLOW RECORDS"
+    : PacketWatch.sceneInfo[PacketWatch.state.view][0];
   const scene = PacketWatch.$("#scene"); if (scene) scene.setAttribute("aria-label", `${PacketWatch.sceneInfo[PacketWatch.state.view][1]} view`);
   const scaleControl = PacketWatch.$("#scale-control"); if (scaleControl) scaleControl.hidden = PacketWatch.state.view !== "packets";
   const sceneNote = PacketWatch.$("#scene-note"); if (sceneNote) { sceneNote.textContent = "DRAG TO ROTATE · SCROLL TO ZOOM"; sceneNote.hidden = PacketWatch.state.view === "overview"; }
   const backButton = PacketWatch.$("#back-to-overview"); if (backButton) backButton.hidden = PacketWatch.state.view === "overview";
   const footerHint = PacketWatch.$(".footer-hint");
-  if (footerHint) footerHint.textContent = PacketWatch.state.view === "overview" ? "FILTER FLOWS IN PLACE · OPEN A CHART FOR DETAIL" : "HOVER MARKS FOR DATA · DRAG TO ROTATE";
+  if (footerHint) footerHint.textContent = PacketWatch.state.view === "overview"
+    ? activeTab === "dashboard" ? "FILTER RECORDS · LOAD MORE TO CONTINUE" : "COMPARE CLASSES · OPEN A CHART FOR DETAIL"
+    : "HOVER MARKS FOR DATA · DRAG TO ROTATE";
   const sceneCoordinates = PacketWatch.$(".scene-coordinates");
   if (sceneCoordinates) sceneCoordinates.hidden = PacketWatch.state.view === "overview";
   const sceneAxis = PacketWatch.$("#scene-axis");
@@ -42,8 +57,9 @@ PacketWatch.updateSceneLabels = function updateSceneLabels() {
   document.querySelectorAll(".scene-label").forEach((label) => { label.hidden = PacketWatch.state.view === "overview"; });
   const overviewBoard = PacketWatch.$("#overview-board"); if (overviewBoard) overviewBoard.hidden = false;
   const sceneHelp = PacketWatch.$("#scene-help"); if (sceneHelp) sceneHelp.hidden = PacketWatch.state.view === "overview";
-  const sceneValueA = PacketWatch.$("#scene-value-a"); if (sceneValueA) sceneValueA.textContent = PacketWatch.$("#normal-count")?.textContent || "—";
-  const sceneValueB = PacketWatch.$("#scene-value-b"); if (sceneValueB) sceneValueB.textContent = PacketWatch.$("#malicious-count")?.textContent || "—";
+  const counts = PacketWatch.state.data?.counts || {};
+  const sceneValueA = PacketWatch.$("#scene-value-a"); if (sceneValueA) sceneValueA.textContent = PacketWatch.number.format(counts.normal || 0);
+  const sceneValueB = PacketWatch.$("#scene-value-b"); if (sceneValueB) sceneValueB.textContent = PacketWatch.number.format(counts.malicious || 0);
 };
 
 PacketWatch.switchView = function switchView(view) {
@@ -56,7 +72,6 @@ PacketWatch.switchView = function switchView(view) {
   cancelAnimationFrame(PacketWatch.frame);
   if (view !== "overview") {
     PacketWatch.resizeCanvas();
-    PacketWatch.animateSceneEntry();
   }
   if (view !== "overview" && !PacketWatch.reducedMotion.matches) {
     cancelAnimationFrame(PacketWatch.frame);
@@ -69,37 +84,20 @@ PacketWatch.syncInspectorState = function syncInspectorState() {
   const closeButton = document.querySelector(".inspector-close");
   if (!toggle) return;
   const isMobile = window.matchMedia("(max-width: 520px)").matches;
-  const canShow = isMobile;
+  const canShow = isMobile && !(PacketWatch.state.view === "overview" && document.body.dataset.dashboardTab === "dashboard");
   if (!canShow) document.body.classList.remove("inspector-open");
   const open = canShow && document.body.classList.contains("inspector-open");
   toggle.hidden = !canShow;
   toggle.setAttribute("aria-expanded", String(open));
-  const toggleText = toggle.querySelector(".inspector-toggle-text"); if (toggleText) toggleText.textContent = open ? "Hide metrics" : "Metrics";
+  const toggleText = toggle.querySelector(".inspector-toggle-text"); if (toggleText) toggleText.textContent = open ? "Hide data" : "Data";
+  toggle.setAttribute("aria-label", open ? "Close analysis and supporting data panel" : "Open analysis and supporting data panel");
   if (closeButton) {
     closeButton.hidden = !canShow || !open;
     closeButton.setAttribute("aria-expanded", String(open));
   }
 };
 
-PacketWatch.playHoverSound = function playHoverSound(pitch = 680) {
-  const context = PacketWatch.audioContext;
-  if (!PacketWatch.sfxEnabled || !context || context.state !== "running") return;
-  const now = context.currentTime;
-  const oscillator = context.createOscillator();
-  const gain = context.createGain();
-  oscillator.type = "sine";
-  oscillator.frequency.setValueAtTime(pitch, now);
-  gain.gain.setValueAtTime(.0001, now);
-  gain.gain.exponentialRampToValueAtTime(.025, now + .012);
-  gain.gain.exponentialRampToValueAtTime(.0001, now + .095);
-  oscillator.connect(gain);
-  gain.connect(context.destination);
-  oscillator.start(now);
-  oscillator.stop(now + .1);
-};
-
 PacketWatch.init = function init() {
-  PacketWatch.installAmbient();
   PacketWatch.resizeCanvas();
   if (document.activeElement === PacketWatch.canvas) PacketWatch.canvas.blur();
   PacketWatch.updateSceneLabels();
@@ -111,7 +109,6 @@ PacketWatch.init = function init() {
   const inspectorToggle = document.getElementById("inspector-toggle");
   const inspector = document.getElementById("data-inspector");
   const closeButton = document.querySelector(".inspector-close");
-  const sfxToggle = document.getElementById("sfx-toggle");
   const setInspectorOpen = (open) => {
     document.body.classList.toggle("inspector-open", open);
     PacketWatch.syncInspectorState();
@@ -121,55 +118,6 @@ PacketWatch.init = function init() {
     setInspectorOpen(!document.body.classList.contains("inspector-open"));
   });
   closeButton?.addEventListener("click", () => setInspectorOpen(false));
-
-  sfxToggle?.addEventListener("click", async () => {
-    if (PacketWatch.sfxEnabled) {
-      PacketWatch.sfxEnabled = false;
-      sfxToggle.setAttribute("aria-pressed", "false");
-      sfxToggle.setAttribute("aria-label", "Enable hover sound effects");
-      sfxToggle.textContent = "SFX OFF";
-      return;
-    }
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) {
-      sfxToggle.textContent = "SFX UNAVAILABLE";
-      sfxToggle.setAttribute("aria-label", "Hover sound effects are unavailable in this browser");
-      return;
-    }
-    try {
-      PacketWatch.audioContext ||= new AudioContext();
-      await PacketWatch.audioContext.resume();
-      PacketWatch.sfxEnabled = true;
-      sfxToggle.setAttribute("aria-pressed", "true");
-      sfxToggle.setAttribute("aria-label", "Disable hover sound effects");
-      sfxToggle.textContent = "SFX ON";
-      PacketWatch.playHoverSound(880);
-    } catch (error) {
-      PacketWatch.sfxEnabled = false;
-      sfxToggle.setAttribute("aria-pressed", "false");
-      sfxToggle.textContent = "SFX ERROR";
-      const notices = document.getElementById("notices");
-      if (notices) notices.textContent = `Sound effects could not start: ${error.message}`;
-    }
-  });
-
-  document.addEventListener("pointerover", (event) => {
-    if (!PacketWatch.sfxEnabled || event.target === event.relatedTarget || event.target?.contains?.(event.relatedTarget)) return;
-    if (event.target?.closest?.(".overview-open, .back-to-overview, .sfx-toggle, .inspector-toggle, .inspector-close, select, .flow-card, a")) {
-      PacketWatch.playHoverSound();
-    }
-  });
-
-  PacketWatch.canvas?.addEventListener("pointermove", (event) => {
-    if (!PacketWatch.sfxEnabled || PacketWatch.state.view === "overview") return;
-    const now = performance.now();
-    const moved = Math.hypot(event.clientX - PacketWatch.lastSfxX, event.clientY - PacketWatch.lastSfxY);
-    if (now - PacketWatch.lastSfxAt < 120 || moved < 24) return;
-    PacketWatch.lastSfxAt = now;
-    PacketWatch.lastSfxX = event.clientX;
-    PacketWatch.lastSfxY = event.clientY;
-    PacketWatch.playHoverSound(520 + (event.clientX / Math.max(1, window.innerWidth)) * 360);
-  });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && document.body.classList.contains("inspector-open")) setInspectorOpen(false);
@@ -188,6 +136,29 @@ PacketWatch.init = function init() {
   PacketWatch.$("#overview-board")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-open-view]");
     if (button) PacketWatch.switchView(button.dataset.openView);
+  });
+  inspector?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-open-view]");
+    if (button) PacketWatch.switchView(button.dataset.openView);
+  });
+  const setDashboardTab = (tabName) => {
+    if (!["dashboard", "research"].includes(tabName)) return;
+    document.body.dataset.dashboardTab = tabName;
+    if (PacketWatch.state.view !== "overview") PacketWatch.switchView("overview");
+    else {
+      PacketWatch.updateSceneLabels();
+      PacketWatch.syncInspectorState();
+    }
+  };
+  document.querySelectorAll(".dashboard-tab").forEach((tab) => {
+    tab.addEventListener("click", () => setDashboardTab(tab.dataset.dashboardTab));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const next = tab.dataset.dashboardTab === "dashboard" ? "research" : "dashboard";
+      setDashboardTab(next);
+      document.getElementById(`${next}-tab`)?.focus();
+    });
   });
   PacketWatch.$("#back-to-overview")?.addEventListener("click", () => PacketWatch.switchView("overview"));
 
@@ -223,8 +194,9 @@ PacketWatch.init = function init() {
   });
   const nextPage = document.getElementById("next-page");
   nextPage?.addEventListener("click", PacketWatch.loadMoreFlows);
-  const flowDeck = document.getElementById("flow-deck");
-  flowDeck?.addEventListener("scroll", (event) => {
+  const flowTable = document.getElementById("flow-deck");
+  const flowTableWrap = flowTable?.closest(".flow-table-wrap");
+  flowTableWrap?.addEventListener("scroll", (event) => {
     const deck = event.currentTarget;
     if (deck.scrollHeight - deck.scrollTop - deck.clientHeight < 120) {
       PacketWatch.loadMoreFlows();
@@ -279,12 +251,8 @@ PacketWatch.init = function init() {
   });
   PacketWatch.reducedMotion.addEventListener("change", () => {
     cancelAnimationFrame(PacketWatch.frame);
-    cancelAnimationFrame(PacketWatch.ambientFrame);
     if (PacketWatch.reducedMotion.matches) PacketWatch.drawScene();
-    else {
-      if (PacketWatch.state.view !== "overview") PacketWatch.frame = requestAnimationFrame(PacketWatch.animate);
-      PacketWatch.resumeAmbient();
-    }
+    else if (PacketWatch.state.view !== "overview") PacketWatch.frame = requestAnimationFrame(PacketWatch.animate);
   });
 
   document.addEventListener("visibilitychange", () => {

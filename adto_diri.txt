@@ -1,208 +1,27 @@
 
-ready na ka ma program bai 
 
-baii i screenshot para ebidensiya na nag multiplayer 
-coding WAHAHAH
-wahahahahahahahahahaha
+pj: kamusta mo?
 
-bai ka grabe sa lag nimo oi
-
-WAHAHAHAHAHHAH 
-
-i ko k pre tbng un mn UNSA MANE
-DILI KO KA TYPE OG LOWERCASE OG TARONG
-ili ko k type og lowerce og trogn
-
-ambut na ni, 
-abre imohang chat sa kilid?
-WAIT OO
-
-bai wait i open nako ang program
-
-GO
-wait lang, nag download pa siya ug stuff
-OK
+lp: bushet di maopen akoa sa vscode mismo
+pj: na installan nimo ug katung live share an extension?
 
 
-AY HALA
-OKI NA OPEN NA
-wahahahahahahahahahaha
-boii gamita ang chatgpt sa kilid kanang
-i set siya to chat with copilot
-KANING SA CHAT?
+lp: dli sya available sa web version
+lp: gi click lng nako ang link then mo diritso mn sya sa vscode pero karun kay dli na
+lp: gi try pd nakog copy ang link then paste sa liveshare sa vscode mismo pero di sya mo diritso, like blank lng sya 
 
-diliiiiiii
-kita ka anang sa pinaka ubos sa may type-an,
+pj: gi unsa diay nimo tung sa una na naka ai ka?
 
 
-ASA MANE 
-SA KANING 3 DOTS BA
-AY OK
-NA SET NAMAN NEH
-GITHUB COPILOT
-
-OOO
-DONE NA
-
- DALI PAG VIBE CODE NA WAHHAHAAH SI CHATGPT NA BAHALAA
- ??? unsa ra diay makita nimo?
- PERO DI MAN KO KA SEND OG PROMPT
- BRUHH
-
- https://silver-space-trout-jrjgp4vj96773j597-8501.app.github.dev/
- WAIT 
-
- pag claude nalang oi or unsa man
- LOWK LAG AY, ANG PAG TYPE?, Yeahhh kay multiplayer man
- OO  CLAUDE NALANG OIE
- D Q KA CHAT LOWK
-WA KOY LAING MODEL
- try daw uban na model
-DI MAN SHA OIE
- boi
-
- wait
-
- mag isip ko unsay buhaton ninyo na walay pang chat sa kilid
-AWW Naa na siya?
-pj: pag type diri
-
-pj: butangi ninyo pangalan
+pj: try daw install ang copilot na extension sa vscode then
+sign in
 
 
-KATE: HI CYNTHRIC
-KATE: 
- PASPASA OIE
- whahahahha
- PJ: OO
- KATE: AKONG COPILOT DI MU UNSA
- 
- LOPEZ: DRI TA MAGCODE??? 
- LOPEZ; NAA
+lp: oo
+re-install nlng sa nako
 
- Lopez tistinga daw ug kanang, i prompt na "explain to me this code"
- LOPEZ; ASA NGA CODE?
- 
- si ai na bahala mag pangita i butang lang a
+wa mn ni AI sa eb, aha dri?
 
-LOPEZ; AY WOW GI EXPLAIN JD NIYA ANG APP.PY
-LOPEZ: WDYM WLA NKAWEBSITE?
-LOPEZ: SA VSCODE MISMO NA APP
-LOPEZ: YES YES
-LOPEZ: ON IT
-LOPEZ: I ALLOW NKO NING "RUN PWSH COMMAND?"?
-LOPEZ: FILE NOT FOUND SYA 
-LOPEZ: NOT FOUND JPON
-LOPEZ: OO NAKITA NIYA 
-lopez: allow ko ning configure a python environment?
-lopez: analyzing pa 
-lopez: dugay kayo sya 
-lopez: ay gege
-lopez: wla pa jpon
-lopez: jusq wapa jd sya nahuman 
-lopez: try nko magprompt?
-lopez: steering ra nkabutang 
-lopez: gi stop nanako
-lopez: naa pay i improve ana? shet gwapo nmn kayna baiHAHAAH
-lopez: unsay kulang?
-lopez: basin mas mapangit pa nuon tungod aning copilot
-lopez: naa kay sample prompts na pwde nako gamiton?
-lopez: ay sge
-lopez: okay rpd pero saba raba akong mga ig agaw driHAHAHA
+pj: maka screenshot ka, send sa google chat?
 
-pj: okay pa ka dira?
-
-
-nibalik ang internet nako
-
-
-nag lag
-"check message_pipine.txt for new assignments or discussion"
-"give me an update of the changes you've added so far"
-""
-
-https://prod.liveshare.vsengsaas.visualstudio.com/join?DE2DF06EFBAA5A464B39CD9A141FDA3FCC3A
-ay oo lagi hatagi ko ples new url sa live share
-
-pj: ????
-
-skibidi toilet
-gor lang
-
-wahhaha okay pa ka kate?
-tung tung tun g sahur
-
-pj: wala na tuyo
-oy unsa 
-
-man to
-okay lang ayuhon nato kung mahitabo na
-basta tinabangay baiii wahahhaha, si ann ra walay tabang
-
-pj: wahahhaha kulangan pa gamay bai
-pj: ang animations and stuff guro, basta i-pa aesthetic
-
-ma abre nimo ang website diri so pwede nimo kanang, mag 
-add ug imohang changes gamit si copilot
-https://silver-space-trout-jrjgp4vj96773j597-8501.app.github.dev/
-
-pj: sige keep lang ug storya sa iyaha ug updates, ug kanang I
-improve ang website
-
-pj: tistinga daw ug stop, unsahay mag running siya basking
-humana na pag generate ug text. then prompt
-
-pj: i prompt daw na i check ang message_pipeline.txt
-
-
-
-pj: oo
-
-pj: maka chat pa ang ai nimo?
-
-pj: naunsa mana imohan io
-kate: gg ni akong vs code oie
-kate: maka type nakog tarong sa lowercase
-
-pj: at least makatype naka ug normal
-😭😭😭😭
-😎😎🤤🤤
-wahhaha na unsa naka boi
-
-
-humana?
-nag download pa guro ug katung python .venv
-unsa nay nahitabo?
-
-oo, kailangan niya ang pag download, 
-
-
-PJ: bai i prompt daw and ingna na search for your task 
-assigned by pip
-PJ: ingna siya na 
-
-"This file is now a means of communicating with the other ai, collaborate with it"
-
-nakita niya?
--> PJ: ??
-
-KATE: WAIT GUYS MAG REOPEN KO SA APP
-try daw usab
-KATE: wa mani pag asa akong app oie
------> PJ: bahhaha pai dikto sa taas pag chat dulo namo
-
-
-OO
-Lopez, i prompt gud ang ai nimo na ipabasa sa message_pipeline.txt
-
-PJ: aha ka naka open sa? aww mugana imohang ai jud?, ngano
-kay kate dili
-KATE: NASA BROWSER KO
-PJ:wala man gud naka website si kate bantug wala siya
-wait lopez
-AY B
-OO wahahahaha
-
- 
- aw wait unsaon man nato ni pag code,
- naa moy copilot na ai?
+pj: naa na imohang ai?

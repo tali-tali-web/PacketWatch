@@ -1,16 +1,16 @@
-"""PacketWatch's data API and static web server."""
+"""PacketWatch's FastAPI data API and static web server."""
 import glob
-import json
 import math
 import os
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 import pandas as pd
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from scipy import stats
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+WEB_DIR = os.path.join(HERE, "web")
 HOST = os.environ.get("PACKETWATCH_HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8501"))
 NEEDED = ["spkts", "dpkts", "dur", "sbytes", "dbytes", "proto", "label"]
@@ -39,21 +39,31 @@ def synthetic_data(n=20000, seed=42):
     })
 
 
-def load_data():
+def load_data(directory=HERE):
     paths = sorted(
-        glob.glob(os.path.join(HERE, "*.csv"))
-        + glob.glob(os.path.join(HERE, "data", "*.csv"))
+        glob.glob(os.path.join(directory, "*.csv"))
+        + glob.glob(os.path.join(directory, "data", "*.csv"))
     )
-    frames, issues = [], []
+    frames, issues, schema = [], [], None
     for path in paths:
         try:
             frame = pd.read_csv(path)
         except (OSError, UnicodeDecodeError, pd.errors.ParserError) as exc:
             issues.append(f"{os.path.basename(path)} could not be read: {exc}")
             continue
-        frame.columns = [column.strip().lower() for column in frame.columns]
+        frame.columns = [column.strip().lstrip("\ufeff").lower() for column in frame.columns]
         if not all(column in frame.columns for column in NEEDED):
             continue
+        columns = set(frame.columns)
+        if schema is None:
+            schema = columns
+        elif columns != schema:
+            issues.append(
+                f"{os.path.basename(path)} was skipped because its columns do not match "
+                "the other UNSW-NB15 CSV file(s)."
+            )
+            continue
+        frame = frame.reindex(columns=sorted(schema))
         for column in NUMERIC:
             frame[column] = pd.to_numeric(frame[column], errors="coerce")
         numeric = frame[NUMERIC]
@@ -108,7 +118,7 @@ def packet_distribution(log_scale):
     grouped = group_values("total_packets")
     maximum = max(float(values.max()) for values in grouped.values())
     edges = (
-        np.geomspace(1, max(2, maximum + 1), 15)
+        np.concatenate(([0.0], np.geomspace(1, max(2, maximum + 1), 14)))
         if log_scale else np.linspace(0, maximum + 1, 15)
     )
     series = {}
@@ -155,16 +165,8 @@ def hypothesis(alpha):
     }
 
 
-def dashboard(params):
-    alpha = float(params.get("alpha", ["0.05"])[0])
-    top_n = int(params.get("top_n", ["6"])[0])
-    page = int(params.get("page", ["1"])[0])
-    page_size = int(params.get("page_size", ["10"])[0])
-    group = params.get("group", ["All"])[0]
-    protocol = params.get("protocol", ["All"])[0]
-    search = params.get("search", [""])[0].strip()
-    aggregation = params.get("aggregation", ["median"])[0]
-    log_value = params.get("log_scale", ["true"])[0].lower()
+def dashboard(alpha=0.05, top_n=6, page=1, page_size=10, group="All",
+              protocol="All", search="", aggregation="median", log_scale=True):
     if alpha not in (.01, .05, .1):
         raise ValueError("Significance level must be 0.01, 0.05, or 0.10.")
     if not 3 <= top_n <= 12:
@@ -182,9 +184,6 @@ def dashboard(params):
 
     if aggregation not in ("mean", "median"):
         raise ValueError("Aggregation must be mean or median.")
-    if log_value not in ("true", "false"):
-        raise ValueError("Log scale must be true or false.")
-
     selected = DATA if group == "All" else DATA.loc[DATA["group"] == group]
     if protocol != "All":
         selected = selected.loc[selected["proto"].astype(str).str.lower() == protocol]
@@ -226,7 +225,7 @@ def dashboard(params):
             "normal": [float(getattr(bytes_sent["Normal"], aggregation)()), float(getattr(bytes_received["Normal"], aggregation)())],
             "malicious": [float(getattr(bytes_sent["Malicious"], aggregation)()), float(getattr(bytes_received["Malicious"], aggregation)())],
         },
-        "distribution": packet_distribution(log_value == "true"),
+        "distribution": packet_distribution(log_scale),
         "box": box_summaries(),
         "protocols": {
             "names": protocol_share.columns.tolist(),
@@ -245,55 +244,42 @@ def dashboard(params):
     }
 
 
-class PacketWatchHandler(BaseHTTPRequestHandler):
-    def send_body(self, body, content_type, status=200):
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
-        self.send_header("Pragma", "no-cache")
-        self.send_header("Expires", "0")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.end_headers()
-        self.wfile.write(body)
+app = FastAPI(title="PacketWatch", docs_url=None, redoc_url=None)
 
-    def do_GET(self):
-        request = urlparse(self.path)
-        if request.path == "/api/dashboard":
-            try:
-                body = json.dumps(dashboard(parse_qs(request.query)), allow_nan=False).encode()
-            except (ValueError, OverflowError) as exc:
-                self.send_body(json.dumps({"error": str(exc)}).encode(), "application/json", 400)
-                return
-            self.send_body(body, "application/json; charset=utf-8")
-            return
 
-        assets = {
-            "/": ("index.html", "text/html; charset=utf-8"),
-            "/index.html": ("index.html", "text/html; charset=utf-8"),
-            "/app.css": ("app.css", "text/css; charset=utf-8"),
-            "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-            "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"),
-            "/modules/utils.js": ("modules/utils.js", "text/javascript; charset=utf-8"),
-            "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"),
-            "/modules/scene.js": ("modules/scene.js", "text/javascript; charset=utf-8"),
-            "/modules/ui.js": ("modules/ui.js", "text/javascript; charset=utf-8"),
-        }
-        asset = assets.get(request.path)
-        if not asset:
-            self.send_body(b"Not found", "text/plain; charset=utf-8", 404)
-            return
-        path, content_type = asset
-        try:
-            with open(os.path.join(HERE, "web", path), "rb") as file:
-                self.send_body(file.read(), content_type)
-        except OSError:
-            self.send_body(b"Dashboard asset unavailable", "text/plain; charset=utf-8", 500)
+@app.get("/api/dashboard")
+def dashboard_endpoint(
+    alpha: float = 0.05,
+    top_n: int = 6,
+    page: int = 1,
+    page_size: int = 10,
+    group: str = "All",
+    protocol: str = "All",
+    search: str = "",
+    aggregation: str = "median",
+    log_scale: bool = True,
+):
+    try:
+        return dashboard(
+            alpha=alpha,
+            top_n=top_n,
+            page=page,
+            page_size=page_size,
+            group=group,
+            protocol=protocol,
+            search=search,
+            aggregation=aggregation,
+            log_scale=log_scale,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    def log_message(self, fmt, *args):
-        print(f"{self.address_string()} - {fmt % args}")
+
+app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
 
 
 if __name__ == "__main__":
     print(f"PacketWatch running at http://{HOST}:{PORT}")
-    ThreadingHTTPServer((HOST, PORT), PacketWatchHandler).serve_forever()
+    import uvicorn
+
+    uvicorn.run(app, host=HOST, port=PORT)

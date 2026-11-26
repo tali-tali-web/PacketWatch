@@ -344,63 +344,8 @@ PacketWatch.resizeCanvas = function resizeCanvas() {
   PacketWatch.drawScene();
 };
 
-PacketWatch.animateSceneEntry = function animateSceneEntry() {
-  const scene = document.querySelector(".scene");
-  if (!scene) return;
-  scene.classList.remove("scene-arrive");
-  void scene.offsetWidth;
-  scene.classList.add("scene-arrive");
-};
-
 PacketWatch.animate = function animate(time) {
-  const elapsed = PacketWatch.previousTime ? time - PacketWatch.previousTime : 16;
-  PacketWatch.previousTime = time;
   PacketWatch.drawScene(time);
   if (PacketWatch.state.view !== "overview" && !document.hidden && !PacketWatch.reducedMotion.matches) PacketWatch.frame = requestAnimationFrame(PacketWatch.animate);
-};
-
-PacketWatch.installAmbient = function installAmbient() {
-  const bg = PacketWatch.$("#signal-field");
-  if (!bg) return;
-  const bgctx = bg.getContext("2d");
-  let points = [];
-  let bgWidth = 0, bgHeight = 0, ratio = 1;
-  const renderBackground = () => {
-    bgctx.clearRect(0, 0, bgWidth, bgHeight);
-    points.forEach((point, index) => {
-      if (!PacketWatch.reducedMotion.matches) {
-        point.x += point.vx; point.y += point.vy;
-        if (point.x < 0 || point.x > bgWidth) point.vx *= -1;
-        if (point.y < 0 || point.y > bgHeight) point.vy *= -1;
-      }
-      for (let i = index + 1; i < points.length; i++) {
-        const other = points[i], distance = Math.hypot(point.x - other.x, point.y - other.y);
-        if (distance < 150) {
-          bgctx.beginPath(); bgctx.moveTo(point.x, point.y); bgctx.lineTo(other.x, other.y);
-          bgctx.strokeStyle = `rgba(150,179,147,${(1 - distance / 150) * .12})`; bgctx.stroke();
-        }
-      }
-      bgctx.beginPath(); bgctx.arc(point.x, point.y, 1.2, 0, Math.PI * 2);
-      bgctx.fillStyle = "#c9f36a44"; bgctx.fill();
-    });
-    if (!PacketWatch.reducedMotion.matches && !document.hidden) PacketWatch.ambientFrame = requestAnimationFrame(renderBackground);
-  };
-  PacketWatch.resumeAmbient = () => {
-    cancelAnimationFrame(PacketWatch.ambientFrame);
-    if (!PacketWatch.reducedMotion.matches && !document.hidden) PacketWatch.ambientFrame = requestAnimationFrame(renderBackground);
-  };
-  const resize = () => {
-    bgWidth = innerWidth; bgHeight = innerHeight; ratio = Math.min(devicePixelRatio || 1, 1.25);
-    bg.width = bgWidth * ratio; bg.height = bgHeight * ratio;
-    bgctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    points = Array.from({ length: Math.max(22, Math.min(46, Math.floor(bgWidth * bgHeight / 34000))) }, () => ({
-      x: Math.random() * bgWidth, y: Math.random() * bgHeight,
-      vx: (Math.random() - .5) * .12, vy: (Math.random() - .5) * .12,
-    }));
-    renderBackground();
-  };
-  resize();
-  window.addEventListener("resize", resize, { passive: true });
-  document.addEventListener("visibilitychange", PacketWatch.resumeAmbient);
 };
 })();
