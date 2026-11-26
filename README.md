@@ -2,8 +2,9 @@
 
 A custom web dashboard for comparing normal and malicious network traffic in UNSW-NB15.
 The interface is plain HTML, CSS, and JavaScript; Python serves the dashboard and its analysis API.
-The single-screen interface has animated tabs for a rotatable 3D traffic map, packet-volume columns,
-protocol signatures, and a paginated flow log. Drag the 3D scenes to rotate and use the wheel to zoom.
+The integrated overview leads with a class comparison, packet-count distribution, protocol mix, and a
+filterable flow log that stays visible while inspecting detailed charts. Drag the charts to rotate and
+use the wheel to zoom.
 
 ## Run
 

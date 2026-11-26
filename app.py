@@ -174,10 +174,12 @@ def dashboard(params):
     if group not in ("All", "Normal", "Malicious"):
         raise ValueError("Traffic group must be All, Normal, or Malicious.")
     protocols = sorted(DATA["proto"].dropna().astype(str).str.lower().unique())
+    protocol = "All" if protocol.lower() == "all" else protocol.lower()
     if protocol != "All" and protocol not in protocols:
         raise ValueError("Unknown protocol filter.")
     if len(search) > 80:
         raise ValueError("Flow search must be 80 characters or fewer.")
+
     if aggregation not in ("mean", "median"):
         raise ValueError("Aggregation must be mean or median.")
     if log_value not in ("true", "false"):
@@ -271,6 +273,11 @@ class PacketWatchHandler(BaseHTTPRequestHandler):
             "/index.html": ("index.html", "text/html; charset=utf-8"),
             "/app.css": ("app.css", "text/css; charset=utf-8"),
             "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+            "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"),
+            "/modules/utils.js": ("modules/utils.js", "text/javascript; charset=utf-8"),
+            "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"),
+            "/modules/scene.js": ("modules/scene.js", "text/javascript; charset=utf-8"),
+            "/modules/ui.js": ("modules/ui.js", "text/javascript; charset=utf-8"),
         }
         asset = assets.get(request.path)
         if not asset:

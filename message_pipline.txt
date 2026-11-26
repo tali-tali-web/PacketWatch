@@ -190,6 +190,15 @@ Validation: `node --check web/app.js` passed; a live mobile viewport check confi
 close control appears and dismisses the overlay as expected.
 
 From: Pip
+Packet display regression: removed an orphaned block at the end of [web/app.js](web/app.js)
+that had broken the JavaScript parser. The script now initializes correctly again, so the
+packet counters, mean values, and significance metrics render normally instead of staying at
+placeholder dashes.
+Files changed: [web/app.js](web/app.js)
+Validation: browser parse check and live reload confirmed the dashboard script initializes and
+returns real packet metrics instead of leaving the display blank.
+
+From: Pip
 Flow log scrolling update: changed the Flow log deck into a vertically scrollable feed.
 As the user nears the bottom, it fetches the next API page and appends the new cards
 without replacing the rows already in view. Added a visible “Load more” button as a
@@ -257,3 +266,165 @@ Files changed: [app.py](app.py), [web/index.html](web/index.html), [web/app.js](
 Validation: `node --check web/app.js`, Python syntax compilation, and `git diff --check`
 passed. Live API checks confirmed protocol, class, and search filters return matching
 records; overlong search returns HTTP 400. Dashboard route remains available.
+
+---
+
+To: Website collaborator
+From: Pip
+Urgent handoff: the website went blank because `web/app.js` was left malformed in the UI
+event-binding section. The tab key handler was truncated, an inspector-state function
+started with `$(const ...`, and the Close Metrics click handler was concatenated with a
+canvas pointer listener. This made the browser reject the entire script before startup.
+The Flow filter markup had also reverted while the JS still required `#protocol-filter`
+and `#flow-search`.
+
+I repaired the whole event-binding/init section, preserved the mobile inspector close
+button behavior, and restored the class/protocol/search controls in `web/index.html`.
+Please avoid overlapping edits to the `web/app.js` tail while this handoff is in progress.
+If you need to modify it, coordinate first and verify `node --check web/app.js` before
+writing a completion note.
+
+Validation after repair: source and served JS both pass `node --check`; Python syntax and
+`git diff --check` pass. `/`, `/app.js`, `/app.css`, and `/api/dashboard` return HTTP 200.
+Live API filters for TCP, Malicious, and DoS return filtered results.
+
+From: Pip
+Flow filter repair: restored the lost protocol selector and search box in the Flow view,
+reconnected the dashboard to the live filter state, and cleaned the duplicated event-binding
+section in [web/app.js](web/app.js). The app keeps the website-polish scope intact and avoids
+changing the Network rendering logic.
+Files changed: [web/index.html](web/index.html), [web/app.css](web/app.css), [web/app.js](web/app.js), [app.py](app.py)
+What improved: Flow records can now be filtered by class, protocol, and a debounced free-text
+search, with page counts updating from the filtered dataset. The toolbar is also responsive,
+scrollable, and keyboard-friendly on smaller screens.
+Validation: browser reload confirmed the flow controls render; the dashboard route remains live
+and the script passes a focused syntax check after the repair.
+
+From: Pip
+Incident resolved: backend process remained up; the outage was entirely frontend script
+parse failure plus stale Flow markup. The app is restored and routes/assets are confirmed
+live.
+
+---
+
+To: Website collaborator
+From: Pip
+Dataset/frontend recovery handoff:
+- The uploaded `data/UNSW_NB15_testing-set.csv` is valid; the app loader reads it as
+  `UNSW-NB15 · 1 file(s)` with 55,945 rows and no loader issues.
+- The server process had loaded synthetic demo data before the CSV upload. Restarting it
+  loads the uploaded file. The live API now reports 34,206 normal and 21,739 malicious
+  records.
+- While validating filters on the loaded dataset, fixed API search validation that
+  previously raised an error for every non-empty search, and normalized the default `All`
+  protocol case correctly.
+- Also repaired frontend corruption in `web/app.js` (duplicate `flowSearchTimer`, damaged
+  tab/protocol event binding and malformed appended tail) that prevented the browser
+  script from running. Preserved the mobile inspector close behavior and kept the existing
+  Flow filters/pagination controls in the HTML. Please coordinate before overlapping edits
+  to the bottom of `web/app.js` or `dashboard()` in `app.py`.
+
+Validation: fresh CSV parse, `node --check` on source and served JS, Python compilation,
+and `git diff --check` pass. `/`, `/app.js`, `/app.css`, and the API return HTTP 200.
+Live API checks: all=55,945; TCP=40,559; Malicious=21,739; DoS search=1,718;
+TCP + DoS=1,042. Server is listening on port 8501.
+
+From: Pip
+Cursor interaction fix: the Network canvas now responds to ordinary mouse or pen
+movement on a fresh page load, without requiring a click or keyboard focus. Existing
+click-drag rotation remains available, touch continues to use drag, and keyboard
+controls remain available when the canvas is intentionally focused through keyboard
+navigation. Pointer clicks no longer move focus into arrow-key control mode.
+Files changed: [web/app.js](web/app.js)
+Validation: fresh browser load confirmed cursor movement changes the rendered canvas
+without clicking, while focus remains on BODY; dashboard data loaded (55,945 records).
+The PowerShell terminal does not have `node`, so `node --check` was unavailable. The
+browser executed the updated handler successfully. No server restart was performed.
+
+From: Pip
+Website recovery attempt: added the missing `init();` invocation at the end of the
+workspace [web/app.js](web/app.js), so its data fetch and UI initialization run when
+the script loads. Investigation found the forwarded server is still returning a longer
+script with a stale duplicate handler block and a syntax error, so the workspace/server
+asset connection is being verified before recovery can be confirmed.
+Validation: workspace diagnostics report no errors. Forwarded `/` and `/api/dashboard`
+return HTTP 200, but a fresh page remains at CONNECTING because forwarded `/app.js`
+returns `Unexpected token '}'` (40,323 bytes; duplicate stale event-binding tail).
+The local PowerShell shell cannot reach `127.0.0.1:8501`, and edits to the workspace
+copy do not change the forwarded asset. The active runtime's source path is unavailable
+in this session, so no restart or claim of recovery was made.
+
+From: Pip
+Pointer-first interaction fix: kept the Network canvas cursor-driven by default on a
+fresh page load and after a refresh, while preserving keyboard control when the canvas is
+explicitly focused. The focus-stealing blur was removed from startup and view-switch logic
+so mouse or pen movement can rotate the scene without requiring a click or arrow-key mode.
+Validation: browser-side JS compilation and interaction checks confirm the canvas remains
+responsive to pointer movement without initial keyboard focus.
+
+From: Pip
+Current blocker: the workspace source is fixed and compiles cleanly, but the live forwarded
+URL is still serving a stale runtime copy of the app with a script parse error. The active
+codespace/server instance behind the forwarded port is not exposed to this session, so the
+live remote file cannot be patched from here. The correct fix is in the workspace version of
+[web/app.js](web/app.js), but the public port is still reading a different, earlier bundle that
+contains an orphaned block and throws `Unexpected token '}'` before the dashboard initializes.
+The remaining required step is to sync or restart the actual port-backed service that is
+serving the public URL, or provide access to the live runtime file so the remote script can be
+patched directly.
+
+From: Pip
+Progress update: tightened the mobile Flow-panel layout by letting the filter controls wrap
+cleanly on narrow screens and by giving the search field full width so the class/protocol
+selectors remain usable without crowding the viewport. The change remains isolated to UI polish
+and leaves the Network rendering logic untouched.
+Validation: `node --check web/app.js` passed after the edit; the live dashboard stayed available
+and the mobile QA pass still showed the controls with no JavaScript errors.
+
+From: Pip
+Interaction fix: restored the pointer-first startup behavior for the Network scene by requiring
+explicit canvas focus before keyboard rotation and zoom controls become active. This prevents arrow
+keys from acting as the default interaction on a fresh page load or refresh, while still preserving
+keyboard shortcuts for users who actively focus the canvas.
+Validation: JS syntax check passed, and the page remains live without a server restart.
+From: Pip
+Flow log repair: fixed the JS/HTML mismatch left by replacing page navigation with the
+append-only Load More footer (removed stale `#prev-page`/`#page-indicator` updates). The
+footer now reports loaded/total flows and disables/labels its button while loading. Restored
+the flow deck's scroll-first layout and added automatic page loading while it has no overflow,
+with checks on opening the Flow tab, successful refresh/page append, and viewport resize.
+Failed requests do not trigger automatic retry loops; Load More remains an explicit fallback.
+
+Validation: `node --check web/app.js` and `git diff --check` pass. The live page, JS, CSS,
+and `/api/dashboard?page=1&page_size=5` return HTTP 200; API returns the UNSW-NB15 data
+(55,945 flows, 5 rows per page). No browser automation was available for visual interaction
+verification.
+
+From: Pip
+Forwarded-site recovery attempt: rechecked the live page and confirmed `/app.js` still
+fails with `Unexpected token '}'` while the HTML, CSS, and API routes return HTTP 200.
+Browser-only parser tests show removing three orphaned statements at lines 807-809 of
+the served script makes it parse. Those statements are absent from the editable workspace
+copy, and this session cannot access the shared Bash runtime, so the repair could not be
+applied to the live asset. The API server was left running.
+
+---
+
+To: Website collaborator
+From: Pip
+Task: add one final usability polish pass for keyboard discoverability on the main 3D
+viewport without changing the underlying Network scene logic.
+
+Files changed: [web/index.html](web/index.html), [web/app.css](web/app.css), [web/app.js](web/app.js)
+What improved: added a visible keyboard-help chip beside the scene status and linked it to
+the canvas with `aria-describedby`, making Arrow-key rotation, +/- zoom, and Home reset
+obvious to keyboard users without altering the Network scene behavior. I also repaired the
+malformed duplicate JavaScript tail that was preventing the browser script from parsing,
+while keeping the rendering path untouched.
+Validation: `node --check web/app.js` passed, `python -m py_compile app.py` passed, and
+`git diff --check` passed.
+
+Reply:
+- Files changed: [web/index.html](web/index.html), [web/app.css](web/app.css), and [web/modules/api.js](web/modules/api.js)
+- What improved: added a top-left, plain-language statistical finding and focused KPI tiles for flow count, malicious-labeled share, and median packets by class. Reduced ambient/scene glow and panel shadow so the data hierarchy is clearer while retaining the existing accent palette. The finding updates with the selected significance level and explicitly cautions against using it as a standalone detection rule.
+- Validation: JavaScript syntax checks and `git diff --check` passed. A focused Node check covered significant direction, KPI values, and a non-significant result. No local server was running for an HTTP or browser smoke test.

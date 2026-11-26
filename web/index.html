@@ -19,22 +19,14 @@
       <div class="top-meta"><span class="status-pip"></span><span id="source">CONNECTING</span><span class="meta-divider"></span><span>FLOW OBSERVATORY <b>01</b></span></div>
     </header>
 
-    <nav class="tabs" role="tablist" aria-label="Dashboard views">
-      <span class="tab-indicator" aria-hidden="true"></span>
-      <button class="tab active" role="tab" aria-controls="scene" aria-selected="true" data-view="network"><span>01</span> Network</button>
-      <button class="tab" role="tab" aria-controls="scene" aria-selected="false" data-view="packets"><span>02</span> Packet volume</button>
-      <button class="tab" role="tab" aria-controls="scene" aria-selected="false" data-view="protocols"><span>03</span> Protocols</button>
-      <button class="tab" role="tab" aria-controls="scene" aria-selected="false" data-view="flows"><span>04</span> Flow log</button>
-      <div class="tab-context"><i></i> LIVE ANALYSIS</div>
-    </nav>
-
     <main class="workspace" id="main-content">
       <section class="viewport">
         <div class="scene-heading">
-          <div><div class="eyebrow" id="scene-kicker">TRAFFIC TOPOLOGY / 3D NETWORK MAP</div><h1 id="scene-title">A living network</h1></div>
+          <div><div class="eyebrow" id="scene-kicker">DATASET ANALYSIS / QUICK READ</div><h1 id="scene-title">Traffic overview</h1></div>
           <div class="scene-tools">
-            <label id="scale-control" class="scale-control"><input id="log-scale" type="checkbox" checked><span class="switch"></span> LOG</label>
-            <div class="scene-index"><b id="scene-number">01</b><span>/ 04</span></div>
+            <label id="scale-control" class="scale-control" hidden title="Uses logarithmically spaced packet-count bins so low-volume ranges remain visible alongside high-volume outliers."><input id="log-scale" type="checkbox" checked aria-label="Use logarithmic packet-count bins"><span class="switch"></span> LOG BINS <span class="scale-help" aria-hidden="true">?</span></label>
+            <button id="sfx-toggle" class="sfx-toggle" type="button" aria-pressed="false" aria-label="Enable hover sound effects">SFX OFF</button>
+            <button id="back-to-overview" class="back-to-overview" type="button" aria-label="Back to traffic overview" hidden>← Overview</button>
             <button id="inspector-toggle" class="inspector-toggle" type="button" aria-controls="data-inspector" aria-expanded="false">
               <span class="inspector-toggle-text">Metrics</span>
               <span class="inspector-toggle-icon" aria-hidden="true">▣</span>
@@ -42,20 +34,68 @@
           </div>
         </div>
 
-        <div class="scene" id="scene" role="tabpanel" aria-label="Network traffic visualization">
-          <canvas id="scene-canvas" tabindex="0" role="img" aria-label="Interactive three dimensional traffic visualization" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Plus Minus Home"></canvas>
-          <div class="scene-vignette" id="scene-vignette"></div>
-          <div class="scene-label scene-label-a"><span class="legend-dot normal"></span><span id="scene-label-a">NORMAL FLOWS</span><b id="scene-value-a">—</b></div>
-          <div class="scene-label scene-label-b"><span class="legend-dot malicious"></span><span id="scene-label-b">MALICIOUS FLOWS</span><b id="scene-value-b">—</b></div>
-          <div id="flow-view" class="flow-view" hidden>
-            <div class="flow-toolbar"><div><span class="eyebrow">CONNECTION STREAM</span><b>Recent flows</b></div><label>CLASS <select id="group-filter"><option>All</option><option>Normal</option><option>Malicious</option></select></label></div>
-            <div class="flow-deck" id="flow-deck" aria-live="polite"></div>
-            <div class="table-footer"><span id="table-count">—</span><div class="pager"><button id="prev-page" aria-label="Previous page">←</button><span id="page-indicator">—</span><button id="next-page" aria-label="Next page">→</button></div></div>
+        <section class="overview" aria-label="Dataset summary">
+          <div class="finding" aria-live="polite">
+            <div class="finding-label"><span id="finding-indicator" aria-hidden="true"></span> KEY FINDING</div>
+            <p id="finding-text">Loading packet comparison…</p>
+            <small>Descriptive comparison only; not a standalone detection rule.</small>
           </div>
-          <div id="scene-note" class="scene-note">ROTATE / DRAG TO INSPECT</div>
-          <div class="scene-coordinates"><span>LIVE VIEWPORT</span><span id="frame-rate">60 FPS</span></div>
+          <div class="kpi-grid" aria-label="Key performance indicators">
+            <div class="kpi"><span>FLOWS</span><strong id="overview-total">—</strong></div>
+            <div class="kpi"><span>MALICIOUS-LABELED</span><strong id="overview-malicious-share">—</strong></div>
+            <div class="kpi kpi-packets"><span>MEDIAN PACKETS / FLOW</span><strong><span>N <b id="overview-normal-median">—</b></span><span>M <b id="overview-malicious-median">—</b></span></strong></div>
+          </div>
+        </section>
+
+        <div class="scene" id="scene" role="region" aria-label="Traffic analysis">
+          <section id="overview-board" class="overview-board" aria-label="Analysis overview">
+            <article class="overview-panel overview-comparison">
+              <div class="overview-panel-head">
+                <div><span class="eyebrow">NORMAL VS MALICIOUS-LABELED</span><h2>Class comparison</h2></div>
+                <span class="comparison-sample" id="comparison-sample">—</span>
+              </div>
+              <div id="class-comparison" class="class-comparison"></div>
+            </article>
+            <article class="overview-panel overview-packets">
+              <div class="overview-panel-head">
+                <div><span class="eyebrow">PACKETS PER FLOW</span><h2>Volume distribution</h2></div>
+                <button class="overview-open" type="button" data-open-view="packets">Open detailed chart <span aria-hidden="true">→</span></button>
+              </div>
+              <div id="packet-preview" class="packet-preview"></div>
+            </article>
+            <article class="overview-panel overview-protocols">
+              <div class="overview-panel-head">
+                <div><span class="eyebrow">TRAFFIC COMPOSITION</span><h2>Protocol mix</h2></div>
+                <button class="overview-open" type="button" data-open-view="protocols">Open detailed chart <span aria-hidden="true">→</span></button>
+              </div>
+              <div id="protocol-preview" class="protocol-preview"></div>
+            </article>
+            <article class="overview-panel overview-flows">
+              <div class="overview-panel-head">
+                <div><span class="eyebrow">FILTERABLE RECORDS</span><h2>Flow log</h2></div>
+              </div>
+              <div id="flow-view" class="flow-view">
+                <div class="flow-controls">
+                  <label>CLASS <select id="group-filter"><option>All</option><option>Normal</option><option>Malicious</option></select></label>
+                  <label>PROTOCOL <select id="protocol-filter"><option value="All">All</option><option value="tcp">tcp</option><option value="udp">udp</option><option value="icmp">icmp</option><option value="arp">arp</option><option value="ospf">ospf</option><option value="sctp">sctp</option></select></label>
+                  <label class="flow-search-wrap">SEARCH <input id="flow-search" type="search" maxlength="80" placeholder="proto/service/state" aria-label="Search flow records"></label>
+                </div>
+                <div class="flow-deck" id="flow-deck" role="list" aria-live="polite"></div>
+                <div class="table-footer"><span id="table-count" aria-live="polite">—</span><button id="next-page" class="load-more" aria-label="Load more flows">LOAD MORE</button></div>
+              </div>
+            </article>
+          </section>
+          <canvas id="scene-canvas" hidden tabindex="0" role="img" aria-label="Interactive traffic charts" aria-describedby="scene-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Plus Minus Home"></canvas>
+          <div class="scene-vignette" id="scene-vignette"></div>
+          <div class="scene-label scene-label-a"><span class="legend-dot normal"></span><span id="scene-label-a">FILTER</span><b id="scene-value-a">ALL</b></div>
+          <div class="scene-label scene-label-b"><span class="legend-dot malicious"></span><span id="scene-label-b">VISIBLE RECORDS</span><b id="scene-value-b">—</b></div>
+          <div id="scene-tooltip" class="scene-tooltip" role="tooltip" hidden></div>
+          <div id="scene-axis" class="scene-axis" aria-hidden="true"></div>
+          <div id="scene-help" class="scene-help" aria-live="polite">Keyboard: Arrow keys rotate • +/− zoom • Home resets view</div>
+          <div id="scene-note" class="scene-note">SCROLL WITHIN PANEL TO REVIEW RECORDS</div>
+          <div class="scene-coordinates" hidden><span>LIVE VIEWPORT</span><span id="frame-rate">60 FPS</span></div>
         </div>
-        <div class="viewport-footer"><span><i class="legend-dot normal"></i> NORMAL TRAFFIC</span><span><i class="legend-dot malicious"></i> MALICIOUS TRAFFIC</span><span class="footer-hint">DRAG TO ROTATE <b>·</b> SCROLL TO ZOOM</span></div>
+        <div class="viewport-footer"><span><i class="traffic-symbol normal" aria-hidden="true"></i> NORMAL TRAFFIC</span><span><i class="traffic-symbol malicious" aria-hidden="true"></i> MALICIOUS TRAFFIC</span><span class="footer-hint">FILTER RECORDS · LOAD MORE TO CONTINUE</span></div>
       </section>
 
       <aside class="inspector" id="data-inspector">
@@ -66,32 +106,50 @@
             <button class="inspector-close" type="button" aria-label="Close metrics panel">Close</button>
           </div>
         </div>
-        <div class="flow-count"><span>TOTAL OBSERVED</span><strong id="total-count">—</strong><small>flows in dataset</small></div>
-        <div class="class-counts">
-          <div><span><i class="legend-dot normal"></i> NORMAL</span><b id="normal-count">—</b></div>
-          <div><span><i class="legend-dot malicious"></i> MALICIOUS</span><b id="malicious-count">—</b></div>
-        </div>
-        <div class="inspector-rule"></div>
-        <div class="eyebrow">PACKET VOLUME / MEAN</div>
-        <div class="delta-value" id="packet-gap">—</div>
-        <div class="delta-caption">NORMAL − MALICIOUS PACKETS</div>
-        <div class="mini-bars">
-          <div><span>Normal</span><i class="mini-track"><i id="mean-normal" class="mini-fill normal"></i></i><b id="mean-normal-value">—</b></div>
-          <div><span>Malicious</span><i class="mini-track"><i id="mean-malicious" class="mini-fill malicious"></i></i><b id="mean-malicious-value">—</b></div>
-        </div>
-        <div class="inspector-rule"></div>
-        <div class="test-heading"><div><div class="eyebrow">WELCH'S T-TEST</div><b>Signal significance</b></div><select id="alpha" aria-label="Significance level"><option value="0.05">α .05</option><option value="0.01">α .01</option><option value="0.1">α .10</option></select></div>
-        <div class="p-value"><span>P-VALUE</span><strong id="p-value">—</strong></div>
-        <div class="decision" id="test-decision">—</div>
-        <div class="test-row"><span>Welch t</span><b id="t-stat">—</b></div>
-        <div class="test-row"><span>95% CI</span><b id="ci">—</b></div>
-        <div class="test-row"><span>Cohen's d</span><b id="effect">—</b></div>
+        <section class="inspector-summary" aria-label="Flow counts">
+          <div class="flow-count"><span>TOTAL FLOWS</span><strong id="total-count">—</strong></div>
+          <div class="class-counts">
+            <div><span><i class="legend-dot normal"></i> NORMAL</span><b id="normal-count">—</b></div>
+            <div><span><i class="legend-dot malicious"></i> MALICIOUS-LABELED</span><b id="malicious-count">—</b></div>
+          </div>
+        </section>
+        <section class="inspector-detail" aria-label="Traffic comparison">
+          <section class="inspector-packet" aria-label="Mean packet count comparison">
+            <div class="eyebrow">MEAN PACKETS / FLOW</div>
+            <div class="delta-value" id="packet-gap">—</div>
+            <div class="delta-caption">NORMAL − MALICIOUS</div>
+            <div class="mini-bars">
+              <div><span>Normal</span><i class="mini-track"><i id="mean-normal" class="mini-fill normal"></i></i><b id="mean-normal-value">—</b></div>
+              <div><span>Malicious</span><i class="mini-track"><i id="mean-malicious" class="mini-fill malicious"></i></i><b id="mean-malicious-value">—</b></div>
+            </div>
+          </section>
+          <section class="inspector-profile" aria-label="Median traffic profile">
+            <div class="eyebrow">MEDIAN PROFILE</div>
+            <div class="profile-header" aria-hidden="true"><span></span><span>NORMAL</span><span>MALICIOUS</span></div>
+            <div class="profile-row"><span>Duration</span><b id="duration-normal">—</b><b id="duration-malicious">—</b></div>
+            <div class="profile-row"><span>Payload</span><b id="bytes-normal">—</b><b id="bytes-malicious">—</b></div>
+            <div class="profile-row"><span>Packets P05–P95</span><b id="range-normal">—</b><b id="range-malicious">—</b></div>
+          </section>
+        </section>
+        <section class="inspector-statistics" aria-label="Statistical test">
+          <div class="test-heading"><div><div class="eyebrow">WELCH'S T-TEST</div><b>Mean packet difference</b></div><select id="alpha" aria-label="Significance level"><option value="0.05">α .05</option><option value="0.01">α .01</option><option value="0.1">α .10</option></select></div>
+          <div class="p-value"><span>P-VALUE</span><strong id="p-value">—</strong></div>
+          <div class="decision" id="test-decision">—</div>
+          <div class="test-row"><span>Welch t</span><b id="t-stat">—</b></div>
+          <div class="test-row"><span>95% CI</span><b id="ci">—</b></div>
+          <div class="test-row"><span>Cohen's d</span><b id="effect">—</b></div>
+        </section>
         <div class="inspector-bottom"><span>DATA SOURCE</span><b id="source-detail">—</b></div>
       </aside>
     </main>
     <div id="notices" class="notices" aria-live="polite" aria-atomic="true"></div>
     <footer><span>PACKETWATCH <i>/</i> FLOW OBSERVATORY</span><span>UNSW-NB15 · DESCRIPTIVE, NOT PREDICTIVE</span></footer>
   </div>
+  <script src="/modules/state.js" defer></script>
+  <script src="/modules/utils.js" defer></script>
+  <script src="/modules/api.js" defer></script>
+  <script src="/modules/scene.js" defer></script>
+  <script src="/modules/ui.js" defer></script>
   <script src="/app.js" defer></script>
 </body>
 </html>
