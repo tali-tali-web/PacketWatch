@@ -46,6 +46,25 @@ class DatasetTests(unittest.TestCase):
         self.assertAlmostEqual(sum(distribution["normal"]), 100, places=2)
         self.assertAlmostEqual(sum(distribution["malicious"]), 100, places=2)
 
+    def test_dashboard_search_includes_total_packet_count(self):
+        sample = pd.DataFrame({
+            "spkts": [1, 4, 29, 2],
+            "dpkts": [1, 3, 2, 2],
+            "total_packets": [2, 7, 31, 4],
+            "dur": [0.1, 0.2, 0.3, 0.4],
+            "sbytes": [10, 20, 30, 40],
+            "dbytes": [5, 15, 25, 35],
+            "proto": ["tcp", "udp", "tcp", "udp"],
+            "label": [0, 0, 1, 1],
+            "group": ["Normal", "Normal", "Malicious", "Malicious"],
+            "attack_cat": ["Normal", "Normal", "Generic", "Exploits"],
+        })
+        with patch.object(app, "DATA", sample):
+            result = app.dashboard(search="31", page_size=5)
+
+        self.assertEqual(result["table"]["total"], 1)
+        self.assertEqual(result["table"]["records"][0]["total_packets"], 31)
+
 
 if __name__ == "__main__":
     unittest.main()

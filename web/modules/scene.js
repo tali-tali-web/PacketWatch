@@ -38,9 +38,9 @@ PacketWatch.line3d = function line3d(a, b, color, alpha = 1, lineWidth = 1) {
 };
 
 PacketWatch.drawFloor = function drawFloor() {
-  for (let x = -6; x <= 6; x += 1) PacketWatch.line3d({ x, y: -2.35, z: -4 }, { x, y: -2.35, z: 4 }, "#8a9b8b", .11);
-  for (let z = -4; z <= 4; z += 1) PacketWatch.line3d({ x: -6, y: -2.35, z }, { x: 6, y: -2.35, z }, "#8a9b8b", .11);
-  PacketWatch.line3d({ x: -6, y: -2.35, z: 0 }, { x: 6, y: -2.35, z: 0 }, "#c9f36a", .28, 1.2);
+  for (let x = -6; x <= 6; x += 1) PacketWatch.line3d({ x, y: -2.35, z: -4 }, { x, y: -2.35, z: 4 }, "#FFF1DC", .10);
+  for (let z = -4; z <= 4; z += 1) PacketWatch.line3d({ x: -6, y: -2.35, z }, { x: 6, y: -2.35, z }, "#FFF1DC", .10);
+  PacketWatch.line3d({ x: -6, y: -2.35, z: 0 }, { x: 6, y: -2.35, z: 0 }, "#FFF1DC", .28, 1.2);
 };
 
 PacketWatch.drawCube = function drawCube(x, z, h, color, time, phase) {
@@ -80,7 +80,7 @@ PacketWatch.drawCube = function drawCube(x, z, h, color, time, phase) {
   PacketWatch.ctx.fillRect(point.x - 10, point.y - 10, 20, 20);
   PacketWatch.ctx.beginPath();
   PacketWatch.ctx.arc(point.x, point.y, 2, 0, Math.PI * 2);
-  PacketWatch.ctx.fillStyle = "#f4ffd8";
+  PacketWatch.ctx.fillStyle = "#FFF1DC";
   PacketWatch.ctx.shadowColor = color;
   PacketWatch.ctx.shadowBlur = 12;
   PacketWatch.ctx.fill();
@@ -92,8 +92,8 @@ PacketWatch.drawClassSymbol = function drawClassSymbol(x, y, z, isMalicious) {
   const ctx = PacketWatch.ctx;
   ctx.save();
   ctx.lineWidth = 1.4;
-  ctx.strokeStyle = isMalicious ? "#ff765e" : "#c9f36a";
-  ctx.fillStyle = "#111817";
+  ctx.strokeStyle = isMalicious ? "#FF6B5E" : "#FFF1DC";
+  ctx.fillStyle = "#15213a";
   ctx.beginPath();
   if (isMalicious) {
     ctx.moveTo(point.x, point.y - 4);
@@ -149,8 +149,8 @@ PacketWatch.drawBars = function drawBars(time) {
     const normalHeight = (.16 + factor * 3) * progress;
     const maliciousHeight = (.16 + maliciousFactor * 3) * progress;
     columns.push(
-      { x: group.x, z: -.68, height: normalHeight, color: "#c9f36a", phase: index, malicious: false, depth: PacketWatch.project({ x: group.x, y: floor + normalHeight / 2, z: -.68 }).depth },
-      { x: group.x, z: .68, height: maliciousHeight, color: "#ff765e", phase: index + 2.5, malicious: true, depth: PacketWatch.project({ x: group.x, y: floor + maliciousHeight / 2, z: .68 }).depth },
+      { x: group.x, z: -.68, height: normalHeight, color: "#FFF1DC", phase: index, malicious: false, depth: PacketWatch.project({ x: group.x, y: floor + normalHeight / 2, z: -.68 }).depth },
+      { x: group.x, z: .68, height: maliciousHeight, color: "#FF6B5E", phase: index + 2.5, malicious: true, depth: PacketWatch.project({ x: group.x, y: floor + maliciousHeight / 2, z: .68 }).depth },
     );
   });
   columns.sort((a, b) => a.depth - b.depth).forEach((column) => {
@@ -165,7 +165,7 @@ PacketWatch.drawBars = function drawBars(time) {
       : group.name;
     const p = PacketWatch.project({ x: group.x, y: floor - .22, z: 0 });
     PacketWatch.ctx.save();
-    PacketWatch.ctx.fillStyle = "#849088";
+    PacketWatch.ctx.fillStyle = "rgba(255, 241, 220, .58)";
     PacketWatch.ctx.font = PacketWatch.state.view === "packets" ? "8px monospace" : "9px monospace";
     PacketWatch.ctx.textAlign = "center";
     PacketWatch.ctx.fillText(label, p.x, p.y);
@@ -194,15 +194,15 @@ PacketWatch.drawNetwork = function drawNetwork(time) {
     centerX - globeRadius * .25, centerY - globeRadius * .32, globeRadius * .08,
     centerX, centerY, globeRadius,
   );
-  surface.addColorStop(0, "#26302a55");
-  surface.addColorStop(.72, "#1a22201c");
-  surface.addColorStop(1, "#10151600");
+  surface.addColorStop(0, "#1B2A4955");
+  surface.addColorStop(.72, "#1B2A491c");
+  surface.addColorStop(1, "#1B2A4900");
   PacketWatch.ctx.save();
   PacketWatch.ctx.beginPath();
   PacketWatch.ctx.arc(centerX, centerY, globeRadius, 0, Math.PI * 2);
   PacketWatch.ctx.fillStyle = surface;
   PacketWatch.ctx.fill();
-  PacketWatch.ctx.strokeStyle = "#b8c5b52b";
+  PacketWatch.ctx.strokeStyle = "#FFF1DC2b";
   PacketWatch.ctx.lineWidth = 1;
   PacketWatch.ctx.stroke();
   PacketWatch.ctx.restore();
@@ -253,14 +253,14 @@ PacketWatch.drawNetwork = function drawNetwork(time) {
     PacketWatch.ctx.stroke();
     PacketWatch.ctx.restore();
   };
-  drawGridSegments(rearGrid, "#9dad9d", .16, [2, 5]);
+  drawGridSegments(rearGrid, "#FFF1DC", .16, [2, 5]);
 
   const projected = points.map((point, index) => ({
     ...point,
     world: point,
     index,
     ...PacketWatch.project(point),
-    color: (index * 37 % count) < count * normalShare ? "#c9f36a" : "#ff765e",
+    color: (index * 37 % count) < count * normalShare ? "#FFF1DC" : "#FF6B5E",
   }));
   const links = [];
   projected.forEach((point, index) => {
@@ -281,20 +281,20 @@ PacketWatch.drawNetwork = function drawNetwork(time) {
     PacketWatch.ctx.beginPath();
     PacketWatch.ctx.moveTo(point.x, point.y);
     PacketWatch.ctx.lineTo(target.x, target.y);
-    PacketWatch.ctx.strokeStyle = depth >= 0 ? "#a4b99e" : "#87958a";
+    PacketWatch.ctx.strokeStyle = depth >= 0 ? "#FFF1DC" : "#FFF1DC";
     PacketWatch.ctx.globalAlpha = depth >= 0 ? .24 : .1;
     PacketWatch.ctx.lineWidth = depth >= 0 ? .8 : .55;
     PacketWatch.ctx.setLineDash(depth >= 0 ? [] : [2, 3]);
     PacketWatch.ctx.stroke();
   });
-  drawGridSegments(frontGrid, "#9dad9d", .3, []);
+  drawGridSegments(frontGrid, "#FFF1DC", .3, []);
   PacketWatch.ctx.setLineDash([]);
   links.forEach(({ point, target, depth }) => {
     if (depth < 0) return;
     PacketWatch.ctx.beginPath();
     PacketWatch.ctx.moveTo(point.x, point.y);
     PacketWatch.ctx.lineTo(target.x, target.y);
-    PacketWatch.ctx.strokeStyle = "#a4b99e";
+    PacketWatch.ctx.strokeStyle = "#FFF1DC";
     PacketWatch.ctx.globalAlpha = .24;
     PacketWatch.ctx.lineWidth = .8;
     PacketWatch.ctx.stroke();
@@ -319,7 +319,7 @@ PacketWatch.drawNetwork = function drawNetwork(time) {
     const y = link.point.y + (link.target.y - link.point.y) * progress;
     PacketWatch.ctx.beginPath();
     PacketWatch.ctx.arc(x, y, 1.5, 0, Math.PI * 2);
-    PacketWatch.ctx.fillStyle = "#f4ffd8";
+    PacketWatch.ctx.fillStyle = "#FFF1DC";
     PacketWatch.ctx.fill();
   }
 };

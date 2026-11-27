@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101416">
-  <title>PacketWatch — Traffic observatory</title>
+  <meta name="theme-color" content="#1B2A49">
+  <meta name="description" content="UNSW-NB15 research dashboard comparing total packet counts in normal and malicious-labeled traffic.">
+  <title>PacketWatch — UNSW-NB15 packet study</title>
   <link rel="stylesheet" href="/app.css">
 </head>
 <body data-dashboard-tab="dashboard">
@@ -15,7 +16,7 @@
         <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 18h5l3-9 5 16 4-11 2 4h3"/></svg></span>
         <span>PACKET<span class="brand-light">WATCH</span></span>
       </a>
-      <div class="top-meta"><span class="status-pip"></span><span id="source">CONNECTING</span><span class="meta-divider"></span><span>FLOW OBSERVATORY <b>01</b></span></div>
+      <div class="top-meta"><span class="status-pip"></span><span id="source">CONNECTING</span><span class="meta-divider"></span><span>UNSW-NB15 ANALYSIS <b>01</b></span></div>
     </header>
 
     <main class="workspace" id="main-content">
@@ -38,6 +39,7 @@
 
         <section class="overview" aria-label="Dataset summary">
           <div class="finding" aria-live="polite">
+            <div class="finding-question"><span class="eyebrow">RESEARCH QUESTION</span><span>Do normal and malicious-labeled connections differ in mean total packets (spkts + dpkts)?</span></div>
             <div class="finding-label"><span id="finding-indicator" aria-hidden="true"></span> KEY FINDING</div>
             <p id="finding-text">Loading packet comparison…</p>
             <small>Descriptive comparison only; not a standalone detection rule.</small>
@@ -69,7 +71,7 @@
                 <div class="flow-controls">
                   <label>Class <select id="group-filter"><option>All</option><option>Normal</option><option>Malicious</option></select></label>
                   <label>Protocol <select id="protocol-filter"><option value="All">All</option><option value="tcp">tcp</option><option value="udp">udp</option><option value="icmp">icmp</option><option value="arp">arp</option><option value="ospf">ospf</option><option value="sctp">sctp</option></select></label>
-                  <label class="flow-search-wrap">Search <input id="flow-search" type="search" maxlength="80" placeholder="protocol, state, attack" aria-label="Search flow records"></label>
+                  <label class="flow-search-wrap">Search <input id="flow-search" type="search" maxlength="80" placeholder="packets, bytes, duration, protocol…" aria-label="Search flow records by packet count, bytes, duration, protocol, or attack category"></label>
                 </div>
                 <div class="flow-table-wrap">
                   <table class="flow-table">

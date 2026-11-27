@@ -2,6 +2,34 @@
 window.PacketWatch = window.PacketWatch || {};
 const PacketWatch = window.PacketWatch;
 
+PacketWatch.animateMetric = function animateMetric(element, target, formatter) {
+  if (!element) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    element.textContent = formatter(target);
+    return;
+  }
+  cancelAnimationFrame(element._metricFrame);
+  const startValue = Number(element.dataset.metricValue);
+  const from = Number.isFinite(startValue) ? startValue : 0;
+  const started = performance.now();
+  const duration = 520;
+  const kpi = element.closest(".kpi");
+  kpi?.classList.add("is-updating");
+  const step = (now) => {
+    const progress = Math.min(1, (now - started) / duration);
+    const eased = 1 - (1 - progress) ** 3;
+    element.textContent = formatter(from + (target - from) * eased);
+    if (progress < 1) element._metricFrame = requestAnimationFrame(step);
+    else {
+      element.textContent = formatter(target);
+      element.dataset.metricValue = String(target);
+      kpi?.classList.remove("is-updating");
+    }
+  };
+  element.dataset.metricValue = String(from);
+  element._metricFrame = requestAnimationFrame(step);
+};
+
 PacketWatch.resetCamera = function resetCamera(view = PacketWatch.state.view) {
   Object.assign(PacketWatch.state, PacketWatch.cameraPresets[view] || PacketWatch.cameraPresets.overview);
 };
@@ -68,8 +96,11 @@ PacketWatch.renderOverview = function renderOverview(data) {
       finding.textContent = `At α ${PacketWatch.fmt(alpha, 2)}, mean packet counts do not differ clearly; the observed gap is ${PacketWatch.compact(Math.abs(difference))} packets.`;
     }
   }
-  if (totalValue) totalValue.textContent = PacketWatch.number.format(total);
-  if (maliciousShare) maliciousShare.textContent = `${total ? PacketWatch.fmt(malicious / total * 100, 1) : "0"}%`;
+  if (totalValue) PacketWatch.animateMetric(totalValue, total, (value) => PacketWatch.number.format(Math.round(value)));
+  if (maliciousShare) {
+    const share = total ? malicious / total * 100 : 0;
+    PacketWatch.animateMetric(maliciousShare, share, (value) => `${PacketWatch.fmt(value, 1)}%`);
+  }
 };
 
 PacketWatch.renderIntegratedOverview = function renderIntegratedOverview(data) {
@@ -198,6 +229,16 @@ PacketWatch.render = function render(data) {
   if (ciLabel) ciLabel.textContent = `${Math.round((1 - Number(test.alpha ?? .05)) * 100)}% CI`;
   const effect = PacketWatch.$("#effect"); if (effect) effect.textContent = `${PacketWatch.fmt(Number(test.cohens_d || 0), 3)} · ${test.effect || "negligible"}`;
   const testDecision = PacketWatch.$("#test-decision"); if (testDecision) { testDecision.textContent = test.significant ? "SIGNIFICANT · REJECT H₀" : "NOT SIGNIFICANT · FAIL TO REJECT H₀"; testDecision.classList.toggle("nonsig", !test.significant); }
+  const researchP = PacketWatch.$("#research-p-value");
+  if (researchP) researchP.textContent = Number(test.p || 1) < .001 ? "< .001" : PacketWatch.fmt(Number(test.p || 1), 4);
+  const researchDecision = PacketWatch.$("#research-test-decision");
+  if (researchDecision) researchDecision.textContent = test.significant ? "Statistically significant" : "Not statistically significant";
+  const researchGap = PacketWatch.$("#research-gap");
+  if (researchGap) researchGap.textContent = `${Number(test.difference || 0) >= 0 ? "+" : ""}${PacketWatch.fmt(Number(test.difference || 0), 1)} pkts`;
+  const researchEffect = PacketWatch.$("#research-effect");
+  if (researchEffect) researchEffect.textContent = PacketWatch.fmt(Number(test.cohens_d || 0), 2);
+  const researchEffectSize = PacketWatch.$("#research-effect-size");
+  if (researchEffectSize) researchEffectSize.textContent = `${test.effect || "negligible"} effect size`;
   const duration = data?.duration || {};
   const bytes = data?.bytes || {};
   const box = data?.box || {};
@@ -215,6 +256,14 @@ PacketWatch.render = function render(data) {
     const stdValue = PacketWatch.$(`#packet-std-${group}`);
     if (stdValue) stdValue.textContent = PacketWatch.compact(packets[group]?.std ?? 0);
   }
+  const researchDuration = PacketWatch.$("#research-duration");
+  if (researchDuration) researchDuration.textContent = `${PacketWatch.fmt(duration.normal, 3)} / ${PacketWatch.fmt(duration.malicious, 3)} s`;
+  const researchSent = PacketWatch.$("#research-sent");
+  if (researchSent) researchSent.textContent = `${PacketWatch.compact(Number(bytes.normal?.[0]) || 0)} / ${PacketWatch.compact(Number(bytes.malicious?.[0]) || 0)} B`;
+  const researchReceived = PacketWatch.$("#research-received");
+  if (researchReceived) researchReceived.textContent = `${PacketWatch.compact(Number(bytes.normal?.[1]) || 0)} / ${PacketWatch.compact(Number(bytes.malicious?.[1]) || 0)} B`;
+  const researchRange = PacketWatch.$("#research-range");
+  if (researchRange) researchRange.textContent = `${PacketWatch.compact(box.normal?.[0] ?? 0)}–${PacketWatch.compact(box.normal?.[4] ?? 0)} / ${PacketWatch.compact(box.malicious?.[0] ?? 0)}–${PacketWatch.compact(box.malicious?.[4] ?? 0)}`;
   PacketWatch.renderTable(data?.table || { page: 1, page_size: 5, pages: 1, total: 0, records: [] });
   PacketWatch.renderNotices(data || { source: "Synthetic demo data", duplicates: 0, issues: [] });
   PacketWatch.state.sceneStarted = performance.now();
@@ -258,7 +307,7 @@ PacketWatch.flowRows = function flowRows(records, table) {
     const rowIndex = (table.page - 1) * table.page_size + index;
     return `<tr class="flow-row">` +
       `<td class="flow-id">#${String(rowIndex + 1).padStart(5, "0")}</td>` +
-      `<td><span class="flow-class ${malicious ? "is-malicious" : "is-normal"}">${malicious ? "Malicious" : "Normal"}</span></td>` +
+      `<td><span class="flow-class ${malicious ? "is-malicious" : "is-normal"}">${malicious ? "Malicious-labeled" : "Normal"}</span></td>` +
       `<td class="flow-category" title="${PacketWatch.esc(category)}">${PacketWatch.esc(category)}</td>` +
       `<td class="flow-protocol">${PacketWatch.esc(record.proto || "unknown")}</td>` +
       `<td class="flow-value flow-packets">${PacketWatch.number.format(packets)}</td>` +
@@ -272,6 +321,8 @@ PacketWatch.updateFlowFooter = function updateFlowFooter(table) {
   const first = table.total ? 1 : 0;
   const last = Math.min(table.page * table.page_size, table.total);
   const tableCount = PacketWatch.$("#table-count"); if (tableCount) tableCount.textContent = `${PacketWatch.number.format(first)}–${PacketWatch.number.format(last)} / ${PacketWatch.number.format(table.total)}`;
+  const flowTotal = PacketWatch.$("#flow-total");
+  if (flowTotal) flowTotal.textContent = `${PacketWatch.number.format(table.total)} ${table.total === 1 ? "FLOW" : "FLOWS"}`;
   const nextPage = PacketWatch.$("#next-page");
   if (nextPage) {
     nextPage.disabled = PacketWatch.state.refreshing || PacketWatch.state.flowLoading || table.page >= table.pages;

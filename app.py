@@ -188,7 +188,12 @@ def dashboard(alpha=0.05, top_n=6, page=1, page_size=10, group="All",
     if protocol != "All":
         selected = selected.loc[selected["proto"].astype(str).str.lower() == protocol]
     if search:
-        searchable = [column for column in ("proto", "service", "state", "attack_cat", "group") if column in selected.columns]
+        searchable = [
+            column for column in (
+                "proto", "service", "state", "attack_cat", "group",
+                "spkts", "dpkts", "total_packets", "dur", "sbytes", "dbytes",
+            ) if column in selected.columns
+        ]
         matches = selected[searchable].astype("string").apply(
             lambda column: column.str.contains(search, case=False, na=False, regex=False)
         ).any(axis=1)
